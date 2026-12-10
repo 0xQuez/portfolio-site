@@ -160,7 +160,7 @@
 <div class="shell">
 
   <!-- ============ HOME ============ -->
-  <main class="view" id="view-home">
+  <main class="view" id="view-home" aria-label="home">
     <div class="wrap">
       <h1 class="name"><a href="/" aria-label="christian vazquez, home">christian vazquez</a></h1>
 
@@ -230,7 +230,7 @@
   </main>
 
   <!-- ============ WORK HISTORY ============ -->
-  <main class="view" id="view-work" hidden>
+  <main class="view" id="view-work" aria-label="work history" hidden>
     <div class="wrap">
       <button type="button" class="back" id="btn-back"><span class="arrow" aria-hidden="true">←</span> christian vazquez</button>
       <p class="view-title">work history</p>
@@ -306,32 +306,31 @@
   var backBtn = document.getElementById('btn-back');
   var workBtn = document.getElementById('btn-work');
 
-  function showWork(push){
-    home.hidden = true;
-    work.hidden = false;
-    document.title = 'work history - christian vazquez';
-    if (push && location.hash !== '#work-history') history.pushState({view:'work'}, '', '#work-history');
+  function setView(name){
+    var isWork = name === 'work';
+    home.hidden = isWork;
+    work.hidden = !isWork;
+    document.title = isWork ? 'work history - christian vazquez' : 'christian vazquez';
+  }
+  function viewFromHash(){ setView(location.hash === '#work-history' ? 'work' : 'home'); }
+
+  function showWork(){
+    if (location.hash !== '#work-history') history.pushState({view:'work'}, '', '#work-history');
+    setView('work');
     window.scrollTo(0,0);
     backBtn.focus();
   }
-  function showHome(push){
-    work.hidden = true;
-    home.hidden = false;
-    document.title = 'christian vazquez';
-    if (push && location.hash) history.pushState({view:'home'}, '', location.pathname);
+  function showHome(){
+    if (location.hash) history.pushState({view:'home'}, '', location.pathname);
+    setView('home');
     window.scrollTo(0,0);
     workBtn.focus();
   }
 
-  workBtn.addEventListener('click', function(){ showWork(true); });
-  backBtn.addEventListener('click', function(){ showHome(true); });
-
-  window.addEventListener('popstate', function(){
-    if (location.hash === '#work-history') { home.hidden = true; work.hidden = false; document.title = 'work history - christian vazquez'; }
-    else { work.hidden = true; home.hidden = false; document.title = 'christian vazquez'; }
-  });
-
-  if (location.hash === '#work-history') { home.hidden = true; work.hidden = false; }
+  workBtn.addEventListener('click', showWork);
+  backBtn.addEventListener('click', showHome);
+  window.addEventListener('popstate', viewFromHash);
+  viewFromHash();
 
   ['projects','collectibles'].forEach(function(key){
     var btn = document.getElementById('btn-' + key);
