@@ -104,6 +104,11 @@
   .sub .arrow{font-size:.82em;color:var(--ink-soft)}
   .sub .note{font-size:.86rem;color:var(--ink-soft);line-height:1.4;letter-spacing:-.005em}
 
+  /* the one project with a summary */
+  .sub li.lead{padding-bottom:1.4em}
+  .sub .brief{margin:.5em 0 0;font-size:.865rem;line-height:1.55;letter-spacing:-.008em;color:var(--ink-soft);max-width:34em}
+  .sub .brief + .brief{margin-top:.55em}
+
   .foot{
     margin-top:auto;padding:clamp(30px,6vh,48px) clamp(22px,6vw,44px) clamp(20px,4vh,32px);
     font-size:.82rem;color:var(--ink-soft);letter-spacing:-.005em;
@@ -167,6 +172,12 @@
               <button type="button" class="entry has-sub" id="btn-projects" aria-expanded="false" aria-controls="sub-projects">projects <span class="mark" aria-hidden="true">↓</span></button>
             </div>
             <ul class="sub" id="sub-projects" hidden>
+              <li class="lead">
+                <a href="https://car-explain.vercel.app" target="_blank" rel="noopener">car-explain <span class="arrow" aria-hidden="true">↗</span></a>
+                <p class="brief">a 3d car you can open up and take apart one part at a time. click anything and an agent explains it, with the passage behind each sentence.</p>
+                <p class="brief">250 documents, licence clean: public domain, cc by and cc by-sa only, each row hash locked with its publisher. heading-aware chunks that never cross a section, ranked with bm25 over sqlite fts5.</p>
+                <p class="brief">204 questions against the live endpoint: retrieval hit@1 98.5%, citation coverage 99.3%, correctness 4.33 of 5, 84% of gold key points stated. the 20 held-out questions scored 3.80. 2% of answers refused rather than guess.</p>
+              </li>
               <li>
                 <a href="/zendesk-pipeline.html">the zendesk support pipeline <span class="arrow" aria-hidden="true">→</span></a>
                 <span class="note">1,000+ support issues resolved without a human in the loop</span>
