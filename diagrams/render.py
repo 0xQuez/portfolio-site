@@ -1,20 +1,65 @@
 #!/usr/bin/env python3
-"""Render diagram HTML to trimmed 2x PNGs. Usage: python3 diagrams/render.py"""
-import subprocess, pathlib, tempfile
+"""Render diagram HTML to trimmed 2x PNGs and record what each PNG was rendered from.
+
+Usage:
+  python3 diagrams/render.py            re-render every diagrams/<name>.html that already has img/<name>.png
+  python3 diagrams/render.py NAME ...   render the named diagrams (use this to add a new one)
+
+After rendering, diagrams/manifest.json holds the SHA-256 of each source HTML.
+scripts/check_diagrams.py (run in CI) fails when a source changed without a re-render.
+Chrome is found via $CHROME, then google-chrome / chromium / chromium-browser / chrome
+on PATH, then the macOS app path.
+"""
+import hashlib
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
 from PIL import Image, ImageChops
 
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME_NAMES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+SRC = ROOT / "diagrams"
 OUT = ROOT / "img"
-OUT.mkdir(exist_ok=True)
+MANIFEST = SRC / "manifest.json"
 W, H, SCALE = 900, 3000, 2
 
 
-def render(src: pathlib.Path, name: str) -> None:
+def find_chrome() -> str:
+    candidates = [os.environ.get("CHROME")] + [shutil.which(n) for n in CHROME_NAMES] + [MAC_CHROME]
+    for c in candidates:
+        if c and os.path.exists(c):
+            return c
+    sys.exit("Chrome not found: set $CHROME or put google-chrome/chromium on PATH")
+
+
+def source_hash(name: str) -> str:
+    return hashlib.sha256((SRC / f"{name}.html").read_bytes()).hexdigest()
+
+
+def read_manifest() -> dict:
+    return json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
+
+
+def update_manifest(names) -> None:
+    manifest = read_manifest()
+    for name in names:
+        manifest[name] = source_hash(name)
+    manifest = {n: h for n, h in manifest.items() if (SRC / f"{n}.html").exists() and (OUT / f"{n}.png").exists()}
+    MANIFEST.write_text(json.dumps(dict(sorted(manifest.items())), indent=2) + "\n")
+
+
+def render(chrome: str, src: pathlib.Path, name: str) -> None:
+    OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
         shot = pathlib.Path(td) / f"{name}.png"
         subprocess.run(
-            [CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+            [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars",
              f"--window-size={W},{H}", f"--force-device-scale-factor={SCALE}",
              f"--screenshot={shot}", "--virtual-time-budget=3000", src.as_uri()],
             check=True, capture_output=True)
@@ -34,5 +79,8 @@ def render(src: pathlib.Path, name: str) -> None:
 
 
 if __name__ == "__main__":
-    for html in sorted((ROOT / "diagrams").glob("*.html")):
-        render(html, html.stem)
+    names = sys.argv[1:] or sorted(p.stem for p in SRC.glob("*.html") if (OUT / f"{p.stem}.png").exists())
+    chrome = find_chrome()
+    for n in names:
+        render(chrome, SRC / f"{n}.html", n)
+    update_manifest(names)
