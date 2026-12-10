@@ -1,0 +1,11 @@
+name: check-vercelignore
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check-vercelignore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check_vercelignore.py
