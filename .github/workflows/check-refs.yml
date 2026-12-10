@@ -1,0 +1,11 @@
+name: check-refs
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check-refs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check_refs.py
