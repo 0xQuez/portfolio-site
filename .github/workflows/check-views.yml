@@ -1,0 +1,11 @@
+name: check-views
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check-views:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check_views.py
