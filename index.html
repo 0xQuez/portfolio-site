@@ -85,8 +85,6 @@
   }
   .entry:hover{opacity:.55}
   .entry:active{transform:translateY(1px)}
-  .entry .mark{font-size:.62em;color:var(--ink-soft);transition:transform .3s var(--ease);display:inline-block}
-  .has-sub[aria-expanded="true"] .mark{transform:rotate(180deg)}
 
   .sub{
     list-style:none;margin:.1em 0 .55em;padding:0 0 0 1.55em;
@@ -117,24 +115,13 @@
   .foot a{border-bottom:1px solid transparent;transition:border-color .25s var(--ease),color .25s var(--ease)}
   .foot a:hover{color:var(--ink);border-bottom-color:var(--ink)}
 
-  /* ---------- views ---------- */
+  /* ---------- page ---------- */
   .view{display:flex;flex-direction:column;min-height:100dvh}
-  .view[hidden]{display:none}
 
-  .back{
-    appearance:none;background:none;border:0;padding:0;cursor:pointer;font:inherit;
-    margin:0 0 clamp(22px,4.5vh,38px);display:inline-flex;align-items:center;gap:.4em;
-    font-size:clamp(1.5rem,5.4vw,2rem);font-weight:500;letter-spacing:-.035em;line-height:1.05;
-    transition:opacity .25s var(--ease);
-  }
-  .back:hover{opacity:.6}
-  .back .arrow{font-size:.6em;font-weight:400;color:var(--ink-soft)}
-
-  .view-title{
-    margin:0 0 1.1em;font-size:1.02rem;font-weight:500;letter-spacing:-.01em;color:var(--ink-soft);
-  }
-
-  .jobs{list-style:none;margin:0;padding:0;display:grid;gap:clamp(20px,3.6vh,30px)}
+  /* work history, inline under its subheader; lines up with the projects/collectibles sub-lists */
+  .jobs{list-style:none;margin:.35em 0 .9em;padding:0 0 0 1.55em;display:grid;gap:clamp(20px,3.6vh,30px)}
+  .jobs[hidden]{display:none}
+  @media (max-width:700px){.jobs{padding-left:1.35em}}
   .job{border-top:1px solid var(--rule);padding-top:clamp(14px,2.4vh,20px)}
   .job-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2em 1em}
   .job-org{font-size:1.1rem;font-weight:500;letter-spacing:-.02em}
@@ -148,8 +135,43 @@
   .job-links a{border-bottom:1px solid var(--rule);transition:border-color .25s var(--ease)}
   .job-links a:hover{border-bottom-color:var(--ink)}
 
+  /* ---------- motion ----------
+     load: the whole site (photo + content) fades in while the title, each
+     subheader row and the footer cascade down into place, top to bottom.
+     open: the items under a clicked subheader cascade in the same way. */
+  @keyframes site-fade{from{opacity:0}to{opacity:1}}
+  @keyframes cascade-down{
+    from{opacity:0;transform:translateY(-.55em)}
+    to{opacity:1;transform:none}
+  }
+
+  .bg,.shell{animation:site-fade .9s var(--ease) both}
+
+  .name,
+  .index > li > .row,
+  .foot{
+    animation:cascade-down .72s var(--ease) both;
+    animation-delay:calc(var(--i,0) * 70ms + 80ms);
+  }
+  .index > li:nth-child(1) > .row{--i:1}
+  .index > li:nth-child(2) > .row{--i:2}
+  .index > li:nth-child(3) > .row{--i:3}
+  .index > li:nth-child(4) > .row{--i:4}
+  .index > li:nth-child(5) > .row{--i:5}
+  .foot{--i:6}
+
+  .cascade > *{
+    animation:cascade-down .6s var(--ease) both;
+    animation-delay:calc(var(--i,0) * 65ms);
+  }
+  /* direct /#work-history load: the jobs join the load cascade instead */
+  .jobs.cascade-load > *{
+    animation:cascade-down .72s var(--ease) both;
+    animation-delay:calc(var(--i,0) * 70ms + 290ms);
+  }
+
   @media (prefers-reduced-motion:reduce){
-    *{animation-duration:.001ms !important;transition-duration:.001ms !important}
+    *,*::before,*::after{animation:none !important;transition-duration:.001ms !important}
   }
 </style>
 </head>
@@ -168,7 +190,7 @@
           <li>
             <div class="row">
               <span class="dash" aria-hidden="true">-</span>
-              <button type="button" class="entry has-sub" id="btn-projects" aria-expanded="false" aria-controls="sub-projects">projects <span class="mark" aria-hidden="true">↓</span></button>
+              <button type="button" class="entry has-sub" id="btn-projects" aria-expanded="false" aria-controls="sub-projects">projects</button>
             </div>
             <ul class="sub" id="sub-projects" hidden>
               <li class="lead">
@@ -189,28 +211,80 @@
           <li>
             <div class="row">
               <span class="dash" aria-hidden="true">-</span>
-              <button type="button" class="entry" id="btn-work">work history <span class="mark" aria-hidden="true">→</span></button>
+              <button type="button" class="entry has-sub" id="btn-work" aria-expanded="false" aria-controls="sub-work">work history</button>
+            </div>
+            <ol class="jobs" id="sub-work" aria-label="work history" hidden>
+              <li class="job">
+                <div class="job-head">
+                  <span class="job-org">375ai</span>
+                  <span class="job-when">june 2024 - present</span>
+                </div>
+                <p class="job-role">technical community and support lead</p>
+                <ul class="job-points">
+                  <li><strong>Physical and edge AI.</strong> Researched and published on edge inference and computer vision.</li>
+                  <li><strong>AI across the go-to-market.</strong> Automated research found high-value prospects in physical AI and computer vision, putting founders on shows like Genfinity (32K+ views) and into the 375ai ecosystem.</li>
+                  <li><strong>Automation pipelines.</strong> Built recurring pipelines for server analytics, feature test feedback and rewards, content research and targeted outreach.</li>
+                  <li><strong>Community growth.</strong> Grew the Discord to 20K+ members and drove 250K+ downloads of the 375go mobile app.</li>
+                  <li><strong>Support and customer success.</strong> Set up, ran and automated the Zendesk operation for 375go. Resolved 1,000+ inquiries without a dedicated support team.</li>
+                  <li><strong>Content engine.</strong> Built an AI content engine producing two source-checked posts per week for Discord, X and LinkedIn.</li>
+                  <li><strong>Media and live shows.</strong> Produced explainer videos, product demos and expert reference videos end to end. Hosted 16 episodes of live radio, 500 listeners on average, 8,000+ cumulative.</li>
+                </ul>
+                <div class="job-links">
+                  <a href="https://x.com/375ai_/status/2074927736498577524" target="_blank" rel="noopener">expert references ↗</a>
+                  <a href="https://www.youtube.com/watch?v=vP-JFfU_jHc" target="_blank" rel="noopener">explainer video ↗</a>
+                  <a href="https://x.com/i/spaces/1nAKEpMlQgvxL" target="_blank" rel="noopener">radio episode ↗</a>
+                </div>
+              </li>
+
+              <li class="job">
+                <div class="job-head">
+                  <span class="job-org">nametag</span>
+                  <span class="job-when">july 2022 - may 2024</span>
+                </div>
+                <p class="job-role">sales engineer</p>
+                <ul class="job-points">
+                  <li><strong>Community growth.</strong> Grew the userbase from 0 to 60,000+ users.</li>
+                  <li><strong>Product shipments.</strong> Shipped 6 products from concept to release, including a Chrome extension, a profile management system and the Nametag API.</li>
+                  <li><strong>Technical sales.</strong> Ran discovery calls with the CEO and CTO. Delivered demos and integration sessions that closed $1.1M+ in sales.</li>
+                  <li><strong>Product deliverables.</strong> Built proofs of concept, documentation, video demos and articles to ship with each launch.</li>
+                </ul>
+              </li>
+
+              <li class="job">
+                <div class="job-head">
+                  <span class="job-org">IBM</span>
+                  <span class="job-when">june 2019 - june 2022</span>
+                </div>
+                <p class="job-role">solutions engineer</p>
+                <ul class="job-points">
+                  <li><strong>Account management.</strong> Managed 20+ accounts in media and entertainment as a technical advisor on Cloud Pak for Integration.</li>
+                  <li><strong>$2.5M closed.</strong> Landed $1.4M above yearly quota.</li>
+                  <li><strong>Technical demos.</strong> Ran demos of Cloud Pak for Integration products on a weekly cadence.</li>
+                  <li><strong>Pipeline management.</strong> Used Salesforce to manage quarterly pipelines and document every demo and engagement.</li>
+                  <li><strong>Proofs of concept.</strong> Built client-specific proofs of concept and MVPs. Led OpenShift cluster setup for Cloud Pak deployments.</li>
+                </ul>
+              </li>
+            </ol>
+          </li>
+
+          <li>
+            <div class="row">
+              <span class="dash" aria-hidden="true">-</span>
+              <a class="entry" href="https://instagram.com/quez.film" target="_blank" rel="noopener">film</a>
             </div>
           </li>
 
           <li>
             <div class="row">
               <span class="dash" aria-hidden="true">-</span>
-              <a class="entry" href="https://instagram.com/quez.film" target="_blank" rel="noopener">film <span class="mark" aria-hidden="true">↗</span></a>
+              <a class="entry" href="https://substack.com/@quezt" target="_blank" rel="noopener">writing</a>
             </div>
           </li>
 
           <li>
             <div class="row">
               <span class="dash" aria-hidden="true">-</span>
-              <a class="entry" href="https://substack.com/@quezt" target="_blank" rel="noopener">writing <span class="mark" aria-hidden="true">↗</span></a>
-            </div>
-          </li>
-
-          <li>
-            <div class="row">
-              <span class="dash" aria-hidden="true">-</span>
-              <button type="button" class="entry has-sub" id="btn-collectibles" aria-expanded="false" aria-controls="sub-collectibles">collectibles <span class="mark" aria-hidden="true">↓</span></button>
+              <button type="button" class="entry has-sub" id="btn-collectibles" aria-expanded="false" aria-controls="sub-collectibles">collectibles</button>
             </div>
             <ul class="sub" id="sub-collectibles" hidden>
               <li><a href="https://instagram.com/hipjumpers" target="_blank" rel="noopener">instagram <span class="arrow" aria-hidden="true">↗</span></a></li>
@@ -228,118 +302,60 @@
     </div>
   </main>
 
-  <!-- ============ WORK HISTORY ============ -->
-  <main class="view" id="view-work" aria-label="work history" hidden>
-    <div class="wrap">
-      <button type="button" class="back" id="btn-back"><span class="arrow" aria-hidden="true">←</span> christian vazquez</button>
-      <p class="view-title">work history</p>
-
-      <ol class="jobs">
-        <li class="job">
-          <div class="job-head">
-            <span class="job-org">375ai</span>
-            <span class="job-when">june 2024 - present</span>
-          </div>
-          <p class="job-role">technical community and support lead</p>
-          <ul class="job-points">
-            <li><strong>Physical and edge AI.</strong> Researched and published on edge inference and computer vision.</li>
-            <li><strong>AI across the go-to-market.</strong> Automated research found high-value prospects in physical AI and computer vision, putting founders on shows like Genfinity (32K+ views) and into the 375ai ecosystem.</li>
-            <li><strong>Automation pipelines.</strong> Built recurring pipelines for server analytics, feature test feedback and rewards, content research and targeted outreach.</li>
-            <li><strong>Community growth.</strong> Grew the Discord to 20K+ members and drove 250K+ downloads of the 375go mobile app.</li>
-            <li><strong>Support and customer success.</strong> Set up, ran and automated the Zendesk operation for 375go. Resolved 1,000+ inquiries without a dedicated support team.</li>
-            <li><strong>Content engine.</strong> Built an AI content engine producing two source-checked posts per week for Discord, X and LinkedIn.</li>
-            <li><strong>Media and live shows.</strong> Produced explainer videos, product demos and expert reference videos end to end. Hosted 16 episodes of live radio, 500 listeners on average, 8,000+ cumulative.</li>
-          </ul>
-          <div class="job-links">
-            <a href="https://x.com/375ai_/status/2074927736498577524" target="_blank" rel="noopener">expert references ↗</a>
-            <a href="https://www.youtube.com/watch?v=vP-JFfU_jHc" target="_blank" rel="noopener">explainer video ↗</a>
-            <a href="https://x.com/i/spaces/1nAKEpMlQgvxL" target="_blank" rel="noopener">radio episode ↗</a>
-          </div>
-        </li>
-
-        <li class="job">
-          <div class="job-head">
-            <span class="job-org">nametag</span>
-            <span class="job-when">july 2022 - may 2024</span>
-          </div>
-          <p class="job-role">sales engineer</p>
-          <ul class="job-points">
-            <li><strong>Community growth.</strong> Grew the userbase from 0 to 60,000+ users.</li>
-            <li><strong>Product shipments.</strong> Shipped 6 products from concept to release, including a Chrome extension, a profile management system and the Nametag API.</li>
-            <li><strong>Technical sales.</strong> Ran discovery calls with the CEO and CTO. Delivered demos and integration sessions that closed $1.1M+ in sales.</li>
-            <li><strong>Product deliverables.</strong> Built proofs of concept, documentation, video demos and articles to ship with each launch.</li>
-          </ul>
-        </li>
-
-        <li class="job">
-          <div class="job-head">
-            <span class="job-org">IBM</span>
-            <span class="job-when">june 2019 - june 2022</span>
-          </div>
-          <p class="job-role">solutions engineer</p>
-          <ul class="job-points">
-            <li><strong>Account management.</strong> Managed 20+ accounts in media and entertainment as a technical advisor on Cloud Pak for Integration.</li>
-            <li><strong>$2.5M closed.</strong> Landed $1.4M above yearly quota.</li>
-            <li><strong>Technical demos.</strong> Ran demos of Cloud Pak for Integration products on a weekly cadence.</li>
-            <li><strong>Pipeline management.</strong> Used Salesforce to manage quarterly pipelines and document every demo and engagement.</li>
-            <li><strong>Proofs of concept.</strong> Built client-specific proofs of concept and MVPs. Led OpenShift cluster setup for Cloud Pak deployments.</li>
-          </ul>
-        </li>
-      </ol>
-    </div>
-
-    <div class="foot">
-      <a href="mailto:cquez221@gmail.com">cquez221@gmail.com</a>
-      <a href="https://x.com/0xQuez" target="_blank" rel="noopener">x.com/0xquez</a>
-      <a href="https://www.linkedin.com/in/christianqvazquez" target="_blank" rel="noopener">linkedin</a>
-    </div>
-  </main>
-
 </div>
 
 <script>
 (function(){
   'use strict';
-  var home = document.getElementById('view-home');
-  var work = document.getElementById('view-work');
-  var backBtn = document.getElementById('btn-back');
-  var workBtn = document.getElementById('btn-work');
+  var HOME_TITLE = 'christian vazquez';
+  var WORK_TITLE = 'work history - christian vazquez';
 
-  function setView(name){
-    var isWork = name === 'work';
-    home.hidden = isWork;
-    work.hidden = !isWork;
-    document.title = isWork ? 'work history - christian vazquez' : 'christian vazquez';
-  }
-  function viewFromHash(){ setView(location.hash === '#work-history' ? 'work' : 'home'); }
-
-  function showWork(){
-    if (location.hash !== '#work-history') history.pushState({view:'work'}, '', '#work-history');
-    setView('work');
-    window.scrollTo(0,0);
-    backBtn.focus();
-  }
-  function showHome(){
-    if (location.hash) history.pushState({view:'home'}, '', location.pathname);
-    setView('home');
-    window.scrollTo(0,0);
-    workBtn.focus();
+  // Replay the downward cascade on a panel's children, every time it opens.
+  function cascade(panel, loadStyle){
+    var items = panel.children;
+    panel.classList.remove('cascade', 'cascade-load');
+    void panel.offsetWidth;
+    for (var i = 0; i < items.length; i++) items[i].style.setProperty('--i', String(i));
+    panel.classList.add(loadStyle ? 'cascade-load' : 'cascade');
   }
 
-  workBtn.addEventListener('click', showWork);
-  backBtn.addEventListener('click', showHome);
-  window.addEventListener('popstate', viewFromHash);
-  viewFromHash();
-
-  ['projects','collectibles'].forEach(function(key){
+  var sections = {};
+  ['projects', 'work', 'collectibles'].forEach(function(key){
     var btn = document.getElementById('btn-' + key);
     var panel = document.getElementById('sub-' + key);
+    sections[key] = {
+      btn: btn,
+      panel: panel,
+      isOpen: function(){ return btn.getAttribute('aria-expanded') === 'true'; },
+      set: function(open, loadStyle){
+        btn.setAttribute('aria-expanded', String(open));
+        panel.hidden = !open;
+        if (open) cascade(panel, loadStyle);
+        else panel.classList.remove('cascade', 'cascade-load');
+        if (key === 'work') document.title = open ? WORK_TITLE : HOME_TITLE;
+      }
+    };
     btn.addEventListener('click', function(){
-      var open = btn.getAttribute('aria-expanded') === 'true';
-      btn.setAttribute('aria-expanded', String(!open));
-      panel.hidden = open;
+      var s = sections[key];
+      var open = !s.isOpen();
+      s.set(open);
+      if (key === 'work') syncHash(open);
     });
   });
+
+  // keep /#work-history in the address bar in step with the inline section
+  function syncHash(open){
+    if (open && location.hash !== '#work-history') history.pushState(null, '', '#work-history');
+    if (!open && location.hash === '#work-history') history.pushState(null, '', location.pathname + location.search);
+  }
+  function fromHash(initial){
+    var want = location.hash === '#work-history';
+    var s = sections.work;
+    if (want !== s.isOpen()) s.set(want, initial && want);
+  }
+  window.addEventListener('popstate', function(){ fromHash(false); });
+  window.addEventListener('hashchange', function(){ fromHash(false); });
+  fromHash(true);
 })();
 </script>
 </body>
