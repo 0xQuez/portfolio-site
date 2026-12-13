@@ -136,22 +136,29 @@
   .job-links a:hover{border-bottom-color:var(--ink)}
 
   /* ---------- motion ----------
-     load: the whole site (photo + content) fades in while the title, each
-     subheader row and the footer cascade down into place, top to bottom.
-     open: the items under a clicked subheader cascade in the same way. */
+     load: the whole site (photo + content) fades in gently; once that has
+     settled, the title, each subheader row and the footer cascade down into
+     place, top to bottom.
+     open: the text under a clicked subheader cascades line by line, top to
+     bottom, at the same unhurried pace. Only opacity and transform animate.
+     Each cascading piece carries its position in --i. */
   @keyframes site-fade{from{opacity:0}to{opacity:1}}
   @keyframes cascade-down{
-    from{opacity:0;transform:translateY(-.55em)}
+    from{opacity:0;transform:translate3d(0,-.5em,0)}
     to{opacity:1;transform:none}
   }
+  @keyframes rule-draw{
+    from{opacity:0;transform:scaleX(0)}
+    to{opacity:1;transform:scaleX(1)}
+  }
 
-  .bg,.shell{animation:site-fade .9s var(--ease) both}
+  .bg,.shell{animation:site-fade 1.1s ease-out both}
 
   .name,
   .index > li > .row,
   .foot{
-    animation:cascade-down .72s var(--ease) both;
-    animation-delay:calc(var(--i,0) * 70ms + 80ms);
+    animation:cascade-down .9s var(--ease) both;
+    animation-delay:calc(var(--i,0) * 110ms + 260ms);
   }
   .index > li:nth-child(1) > .row{--i:1}
   .index > li:nth-child(2) > .row{--i:2}
@@ -160,14 +167,46 @@
   .index > li:nth-child(5) > .row{--i:5}
   .foot{--i:6}
 
-  .cascade > *{
-    animation:cascade-down .6s var(--ease) both;
-    animation-delay:calc(var(--i,0) * 65ms);
+  /* the hairline above each job is drawn by a pseudo-element so it can fade
+     and wipe in on the compositor instead of repainting a border */
+  .job{border-top-color:transparent;position:relative}
+  .job::before{
+    content:"";position:absolute;top:-1px;left:0;right:0;height:1px;
+    background:var(--rule);transform-origin:left center;pointer-events:none;
   }
-  /* direct /#work-history load: the jobs join the load cascade instead */
-  .jobs.cascade-load > *{
-    animation:cascade-down .72s var(--ease) both;
-    animation-delay:calc(var(--i,0) * 70ms + 290ms);
+
+  /* armed: pieces wait, invisible, until the cascade starts */
+  .armed .ci,.armed .job::before{opacity:0}
+  .armed .ci{transform:translate3d(0,-.5em,0)}
+
+  /* click cascade: 100ms per line in projects/collectibles, 65ms per line in work history */
+  .cascade .ci{
+    animation:cascade-down .85s var(--ease) both;
+    animation-delay:calc(var(--i,0) * var(--step,100ms));
+    will-change:opacity,transform;
+  }
+  .cascade .job::before{
+    animation:rule-draw .85s var(--ease) both;
+    animation-delay:calc(var(--i,0) * var(--step,65ms));
+  }
+  .jobs{--step:65ms}
+
+  /* direct /#work-history load: film, writing, collectibles and the footer sit
+     below the jobs, so they wait their turn and continue the same top-to-bottom
+     flow after the last job line (23 job lines, 70ms apart, starting at 480ms) */
+  .load-work .index > li:nth-child(3) > .row{animation-delay:calc(480ms + 23 * 70ms)}
+  .load-work .index > li:nth-child(4) > .row{animation-delay:calc(480ms + 24 * 70ms)}
+  .load-work .index > li:nth-child(5) > .row{animation-delay:calc(480ms + 25 * 70ms)}
+  .load-work .foot{animation-delay:calc(480ms + 26 * 70ms)}
+
+  /* direct /#work-history load: the lines join the load cascade instead */
+  .cascade-load .ci{
+    animation:cascade-down .9s var(--ease) both;
+    animation-delay:calc(var(--i,0) * 70ms + 480ms);
+  }
+  .cascade-load .job::before{
+    animation:rule-draw .9s var(--ease) both;
+    animation-delay:calc(var(--i,0) * 70ms + 480ms);
   }
 
   @media (prefers-reduced-motion:reduce){
@@ -310,13 +349,48 @@
   var HOME_TITLE = 'christian vazquez';
   var WORK_TITLE = 'work history - christian vazquez';
 
-  // Replay the downward cascade on a panel's children, every time it opens.
+  // The pieces that cascade, in reading order, top to bottom.
+  // projects: each project link, then its brief/note. collectibles: each link line.
+  // work history: each job's head, role, every bullet, then its links.
+  function pieces(panel){
+    if (panel.classList.contains('jobs')) {
+      return panel.querySelectorAll('.job-head, .job-role, .job-points > li, .job-links');
+    }
+    var out = [];
+    Array.prototype.forEach.call(panel.children, function(li){
+      if (li.children.length === 1) out.push(li);
+      else Array.prototype.forEach.call(li.children, function(c){ out.push(c); });
+    });
+    return out;
+  }
+
+  function reset(panel){
+    panel.classList.remove('armed', 'cascade', 'cascade-load');
+  }
+
+  // Replay the downward cascade every time a panel opens. The pieces are armed
+  // (invisible) before the panel is shown, and the cascade starts two frames
+  // later so the browser has painted that first frame cleanly.
   function cascade(panel, loadStyle){
-    var items = panel.children;
-    panel.classList.remove('cascade', 'cascade-load');
-    void panel.offsetWidth;
-    for (var i = 0; i < items.length; i++) items[i].style.setProperty('--i', String(i));
-    panel.classList.add(loadStyle ? 'cascade-load' : 'cascade');
+    var token = (panel._cascadeToken || 0) + 1;
+    panel._cascadeToken = token;
+    reset(panel);
+    var items = pieces(panel);
+    for (var i = 0; i < items.length; i++) {
+      items[i].classList.add('ci');
+      items[i].style.setProperty('--i', String(i));
+      var job = items[i].closest('.job');
+      if (job && items[i].classList.contains('job-head')) job.style.setProperty('--i', String(i));
+    }
+    panel.classList.add('armed');
+    panel.hidden = false;
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        if (panel._cascadeToken !== token || panel.hidden) return;
+        panel.classList.add(loadStyle ? 'cascade-load' : 'cascade');
+        panel.classList.remove('armed');
+      });
+    });
   }
 
   var sections = {};
@@ -329,9 +403,13 @@
       isOpen: function(){ return btn.getAttribute('aria-expanded') === 'true'; },
       set: function(open, loadStyle){
         btn.setAttribute('aria-expanded', String(open));
-        panel.hidden = !open;
-        if (open) cascade(panel, loadStyle);
-        else panel.classList.remove('cascade', 'cascade-load');
+        if (open) {
+          cascade(panel, loadStyle);
+        } else {
+          panel._cascadeToken = (panel._cascadeToken || 0) + 1;
+          panel.hidden = true;
+          reset(panel);
+        }
         if (key === 'work') document.title = open ? WORK_TITLE : HOME_TITLE;
       }
     };
@@ -351,6 +429,7 @@
   function fromHash(initial){
     var want = location.hash === '#work-history';
     var s = sections.work;
+    if (initial && want) document.body.classList.add('load-work');
     if (want !== s.isOpen()) s.set(want, initial && want);
   }
   window.addEventListener('popstate', function(){ fromHash(false); });
