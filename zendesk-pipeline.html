@@ -45,6 +45,15 @@
   }
   .meta{margin:0 0 clamp(30px,6vh,48px);font-size:.9rem;color:var(--ink-soft);letter-spacing:-.005em}
 
+  .standfirst{
+    max-width:34em;margin:0 0 clamp(2px,.6vh,6px);
+    padding-top:clamp(16px,3vh,24px);border-top:1px solid var(--rule);
+    font-size:clamp(1.04rem,2.9vw,1.16rem);line-height:1.58;
+    letter-spacing:-.015em;color:var(--ink);
+  }
+  .standfirst b{font-weight:500}
+  .standfirst + .prose h2{margin-top:clamp(22px,3.6vh,32px)}
+
   h2{
     margin:clamp(36px,6.4vh,58px) 0 .6em;
     font-size:clamp(1.18rem,3.2vw,1.42rem);
@@ -93,6 +102,8 @@
 
   <h1>the zendesk support pipeline</h1>
   <p class="meta">375ai · october 2025 to july 2026</p>
+
+  <p class="standfirst">I built and ran the support pipeline for 375go, a mobile app with 250,000+ downloads. A Zendesk AI agent answered from a knowledge base I wrote, a status design escalated only what it could not resolve, and Zapier carried those tickets into Linear for engineering. In the first six months the agent closed 1,000+ issues without a human, which returned an estimated 20 to 25 hours a week.</p>
 
   <div class="prose">
     <h2>story</h2>
