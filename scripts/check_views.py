@@ -36,6 +36,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHROME_NAMES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome")
 HOME_TITLE = "christian vazquez"
 WORK_TITLE = "work history - christian vazquez"
+TAGLINE = ("b.s. in software engineering. experience in sales, marketing and community growth. "
+           "but i prefer the term spellcaster.")
 
 
 class Dom(HTMLParser):
@@ -242,7 +244,17 @@ class Browser:
                   work: vis('sub-work'), workExp: exp('btn-work'),
                   projects: vis('sub-projects'), collectibles: vis('sub-collectibles'),
                   marks: document.querySelectorAll('.mark').length,
-                  oldView: !!document.getElementById('view-work') || !!document.getElementById('btn-back')};
+                  oldView: !!document.getElementById('view-work') || !!document.getElementById('btn-back'),
+                  tagline: (() => {
+                    const t = document.querySelector('.tagline');
+                    if (!t) return null;
+                    const name = document.querySelector('h1.name'), nav = document.querySelector('nav[aria-label="sections"]');
+                    const shown = el => { let o = 1; for (let e = el; e; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o > 0.99 && getComputedStyle(el).visibility !== 'hidden'; };
+                    return {text: t.textContent.trim().replace(/\\s+/g, ' '), tag: t.tagName, spans: t.querySelectorAll('span').length,
+                            visible: shown(t),
+                            placed: !!(name && nav) && !!(name.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)
+                                    && !!(t.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING)};
+                  })()};
         })()""")
 
     def click(self, sel):
@@ -294,6 +306,9 @@ def main():
             problems.append(f"{path}: title is {s['title']!r}, want {HOME_TITLE!r}")
         if s["work"] or s["workExp"] != "false":
             problems.append(f"{path}: work history should be collapsed on load, got {s}")
+        t = s["tagline"]
+        if not t or t["text"] != TAGLINE or t["tag"] != "P" or t["spans"] or not t["visible"] or not t["placed"]:
+            problems.append(f"{path}: tagline should be one visible paragraph between the name and the nav after load, got {t}")
 
         # 2. click work history -> expands inline
         b.click("#btn-work")
@@ -343,7 +358,8 @@ def main():
             print(f"  {p}")
         return 1
     print("ok: single <main>; work history expands inline on click and on /#work-history and "
-          "collapses again; projects/collectibles open; no subheader arrows; no console or request errors")
+          "collapses again; projects/collectibles open; tagline paragraph visible under the name; "
+          "no subheader arrows; no console or request errors")
     return 0
 
 
